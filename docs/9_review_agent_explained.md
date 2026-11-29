@@ -154,3 +154,76 @@ You should see `64 passed`. Some of them check that the 5 sample contracts still
 | Scores in the tests changed | Someone changed a weight, a gap factor or a band. That is what those tests are for |
 
 **Next:** `notebooks/03_review_agent.ipynb` shows the same steps one cell at a time.
+
+---
+
+## All the commands from class
+
+Every command we ran in class, in order. Open **cmd** in the project folder and type them one by one.
+The sections above explain what each one shows.
+
+**Before you start**
+```
+paynestenv\Scripts\activate
+cd copilot
+pip install -r requirements.txt
+```
+
+**Step 2: `config/standards/`**
+```
+python -c "from app.core.config import standards, rule; print(len(standards()), 'standards'); print(rule('P4')['title'], '| weight', rule('P4')['weight'], '| key rule', rule('P4')['critical'])"
+```
+
+**Step 4: `scripts/build_policy_doc.py` and `policies/`**
+```
+python scripts\build_policy_doc.py
+```
+
+**Step 8: `app/policy/grounding.py`, the grounding guard**
+```
+python -c "from app.policy.grounding import locate_quote; pages=['Cover page', 'The Provider shall notify the Client within twelve (12) hours.']; print(locate_quote('notify the Client within twelve (12) hours', pages, None)); print(locate_quote('notify the Client within 48 hours', pages, None))"
+```
+
+**Step 9: `app/policy/checks.py`, red flags and numbers**
+```
+python -c "from app.policy.checks import read_value, band_for; from app.core.config import rule; c=rule('P8')['numeric_check']; v=read_value('payable within sixty (60) days of the invoice date', c); print(v, '->', band_for(v, c['bands']))"
+python -c "from app.policy.checks import red_flag; from app.core.config import rule; f={'rule_id':'P1','status':'Compliant','llm_status':'Compliant','reason':''}; out=red_flag(f, rule('P1'), [{'text':'Liability shall be unlimited.','page':7,'heading':'15.1 LIABILITY'}]); print(out['status'], '|', out['red_flag'])"
+```
+
+**Step 10: `app/policy/scoring.py`, the score**
+```
+python -c "from app.policy.scoring import compute; L={'P1':'Partial','P2':'Compliant','P3':'Partial','P4':'Compliant','P5':'Conflicting','P6':'Compliant','P7':'Conflicting','P8':'Partial','P9':'Partial','P10':'Partial'}; r=compute([{'rule_id':k,'status':v} for k,v in L.items()]); print(r['score'], r['band'])"
+python -c "from app.policy.scoring import compute; L={'P1':'Conflicting','P2':'Compliant','P3':'Conflicting','P4':'Compliant','P5':'Partial','P6':'Silent (OK)','P7':'Compliant','P8':'Partial','P9':'Partial','P10':'Conflicting'}; r=compute([{'rule_id':k,'status':v} for k,v in L.items()]); print(r['score'], r['raw_band'], '->', r['band'], '| key rules failed:', r['floor_rules'])"
+```
+
+**Step 16: Start the app**
+```
+set BIFROST_URL=http://localhost:11434/v1
+uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+**Step 18: Through Bifrost and Langfuse (optional)**
+```
+cd ..\infra\langfuse
+docker compose start
+docker start paynest-bifrost
+cd ..\..\copilot
+uvicorn app.main:app --host 127.0.0.1 --port 8000 --env-file .env.local
+```
+
+**Step 20: The new tests**
+```
+python -m pytest -q
+```
+
+**Step 21: Break it on purpose**
+```
+python -m pytest -q
+```
+
+**Step 23: Wrap up**
+```
+cd ..\infra\langfuse
+docker compose stop
+docker stop paynest-bifrost
+```
