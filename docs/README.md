@@ -13,6 +13,7 @@
 | 7 | `7_case_studies.md` | Step 3: real payroll incidents, and why PayNest needs contracting rules | Nothing to run |
 | 8 | `8_architecture.md` | Step 3: how the whole system fits together: the review agent, the checks, the score | `notebooks/03_review_agent.ipynb` |
 | 9 | `9_review_agent_explained.md` | Step 3: the review agent: the model reads, Python checks and scores, a lawyer decides | The portal at http://127.0.0.1:8000, `notebooks/03_review_agent.ipynb` |
+| 9a | `logics.md` | Step 3: every piece of the review logic on its own: statuses, safety nets, score, safety rule, gate, lawyer, Issues List | Read with doc 9 and notebook 03 |
 | - | `glossary.md` | Every word explained in one line | Open it whenever a word is new |
 
 Logins for Langfuse and Bifrost are in `../credentials.md`.
