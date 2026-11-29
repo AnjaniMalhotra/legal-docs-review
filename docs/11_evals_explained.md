@@ -126,3 +126,54 @@ The full result is saved in `copilot/data/evals/latest.json`.
 | `compliant_on_risky` is not 0 | **Stop.** A risky clause was marked OK. Do not release until it is fixed |
 
 **Next:** `notebooks/04_evals.ipynb` shows the same steps one cell at a time.
+
+---
+
+## All the commands from class
+
+Every command we ran in class, in order. Open **cmd** in the project folder and type them one by one.
+The sections above explain what each one shows.
+
+**Before you start**
+```
+paynestenv\Scripts\activate
+cd copilot
+pip install -r requirements.txt
+```
+
+**Step 2: `evals/golden_set.json`**
+```
+python -c "import json; g=json.load(open('evals/golden_set.json', encoding='utf-8')); print(len(g['contracts']), 'contracts,', len(g['questions']), 'questions'); c=g['contracts'][1]; print(c['id'], c['expected_score'], c['expected_band'], c['labels']['P5'])"
+```
+
+**Step 3: `evals/metrics.py`, the plain-Python part**
+```
+python -c "from evals.metrics import accuracy, compliant_on_risky; pairs=[('Conflicting','Conflicting'), ('Partial','Compliant'), ('Missing','Compliant')]; print('accuracy', round(accuracy(pairs), 2), '| risky marked OK', compliant_on_risky(pairs))"
+python -c "from evals.metrics import citation_hit; print(citation_hit('Notify within 12 hours [p.5, 9.3 SECURITY INCIDENTS]', [5]), citation_hit('Notify within 12 hours [p.7, 15.1 LIABILITY]', [5]))"
+```
+
+**Step 4: Targets in `config/settings.yaml`**
+```
+python -c "from evals.metrics import check_targets; print(check_targets({'classification_accuracy': 0.9}, {'classification_accuracy': 0.8})); print(check_targets({'classification_accuracy': 0.9}, {'classification_accuracy': 0.95}))"
+```
+
+**Step 5: The judge model**
+```
+python -c "from app.core.config import settings; print(settings()['models']['judge']['model'], '| targets:', list(settings()['evals']['targets']))"
+```
+
+**Step 9: One contract, without Ragas**
+```
+set BIFROST_URL=http://localhost:11434/v1
+python -m evals.run_evals --contract northstar --skip-ragas
+```
+
+**Step 10: With Ragas**
+```
+python -m evals.run_evals --contract northstar
+```
+
+**Step 13: The tests still pass**
+```
+python -m pytest -q
+```
