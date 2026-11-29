@@ -4,7 +4,8 @@ For the teacher. Every command and expected output below comes from a real run o
 
 **Before class:**
 - Ollama is on: `curl http://localhost:11434` says `Ollama is running`.
-- Docker is open, but don't start the containers until step 17.
+- Bifrost and Langfuse are on: http://localhost:8080 and http://localhost:3000 both open.
+  Every model call in this class goes **through Bifrost** and is **recorded in Langfuse**.
 - Open **one** cmd window in your project folder and run:
   ```
   paynestenv\Scripts\activate
@@ -132,9 +133,9 @@ python -c "from app.ingest.ingest_service import extract_pages; from app.ingest.
 ```
 **Say:** "The PDF became 11 pages of text, then 75 clauses. Each clause keeps its page and heading. That is what lets an answer cite `[p.5, 9.3 ...]`."
 
-**Run part 2, the full ingest, saved and searchable** (Ollama must be on):
+**Run part 2, the full ingest, saved and searchable.** The first line loads `.env.local` (Bifrost address, Langfuse keys) into this window:
 ```
-set BIFROST_URL=http://localhost:11434/v1
+for /f "usebackq tokens=*" %i in (".env.local") do @set "%i"
 python -c "from app.ingest.ingest_service import ingest_pdf; print(ingest_pdf('02_northstar_bank.pdf', open('sample_contracts/02_northstar_bank.pdf', 'rb').read()))"
 ```
 **Expect** (the `doc_id` is different every time):
@@ -167,10 +168,9 @@ python -c "from app.ingest.ingest_service import ingest_pdf; print(ingest_pdf('0
 **Say:** "Search, fill the prompt, ask the analyst, return the answer. If no clause was found, we don't even call the model."
 
 ### Step 14a: Run the retriever and the answerer
-Use the contract from step 11a. **Copy its `doc_id`** into a variable once (use your own id):
+Use the contract from step 11a. **Copy its `doc_id`** into a variable once (use your own id), in the same window (`.env.local` already loaded):
 ```
 set DOC=doc-08e02986bc
-set BIFROST_URL=http://localhost:11434/v1
 ```
 
 **Run the synonyms (no model needed):**
@@ -217,7 +217,7 @@ found: False
 - "It's saved after the first time, so the second request is instant."
 
 ### Step 15a: Run the summariser
-Same window as step 14a (`DOC` and `BIFROST_URL` still set).
+Same window as step 14a (`DOC` and `.env.local` still loaded).
 
 **Run:**
 ```
@@ -246,10 +246,9 @@ python -c "import time; from app.rag.summariser import summarise; t = time.time(
 - "`main.py` creates the app and turns our named errors into web codes, in one place."
 
 ### Step 17: Start the app
-**Run** (straight to Ollama, no Docker needed):
+**Run** (through Bifrost and Langfuse; `--env-file` loads `.env.local`):
 ```
-set BIFROST_URL=http://localhost:11434/v1
-uvicorn app.main:app --host 127.0.0.1 --port 8000
+uvicorn app.main:app --host 127.0.0.1 --port 8000 --env-file .env.local
 ```
 **Expect:** `Uvicorn running on http://127.0.0.1:8000`. Leave this window open.
 
@@ -280,24 +279,10 @@ curl http://127.0.0.1:8000/api/ask -H "Content-Type: application/json" -d "{\"do
 ```
 **Expect:** the same cited answer as step 18.
 
-### Step 20: Through Bifrost and Langfuse
-- **Stop the app:** press Ctrl+C in its window.
-- **Start the containers** in a new cmd window:
-  ```
-  cd ..\infra\langfuse
-  docker compose start
-  docker start paynest-bifrost
-  cd ..\..\copilot
-  ```
-- **Start the app with `.env.local`:**
-  ```
-  paynestenv\Scripts\activate
-  uvicorn app.main:app --host 127.0.0.1 --port 8000 --env-file .env.local
-  ```
-- **Upload and ask again** in the browser.
-- **Show:**
-  - **Langfuse** (http://localhost:3000): the `ingest`, `answer`, `retrieve.question` and `llm.chat` records, with the document id.
-  - **Bifrost** (http://localhost:8080): Logs.
+### Step 20: Everything is on record
+**Open:**
+- **Langfuse** (http://localhost:3000): the `ingest`, `answer`, `retrieve.question`, `summary` and `llm.chat` records from steps 11a to 19, each with the document id.
+- **Bifrost** (http://localhost:8080): Logs. Every embed and chat call, with model, time and status.
 
 **Say:** "Every step of RAG is on record."
 
