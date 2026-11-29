@@ -180,3 +180,123 @@ Uploaded contracts, their clauses and summaries are saved in **`copilot/data/`**
 **Next:** the teaching notebook `notebooks/02_rag.ipynb` shows the same steps one cell at a time.
 
 **Also read:** `6a_why_rag_by_hand.md`, why we wrote RAG ourselves instead of using LangChain.
+
+---
+
+## All the commands from class
+
+Every command we ran in class, in order. Open **cmd** in the project folder and type them one by one.
+The sections above explain what each one shows.
+
+**Before you start**
+```
+paynestenv\Scripts\activate
+cd copilot
+```
+
+**Step 3: `requirements.txt`**
+```
+pip install -r requirements.txt
+```
+
+**Step 6: `app/ingest/chunker.py`**
+```
+python -c "from app.ingest.chunker import chunk_pages; print(chunk_pages(['1. Fees' + chr(10) + 'Invoices are payable within thirty (30) days of the invoice date.'])[0])"
+```
+
+**Step 9: `app/core/config.py`**
+```
+python -c "from app.core.config import format_clauses; print(format_clauses([{'page': 5, 'heading': '7.3 FEES', 'text': 'Invoices are payable within 60 days.'}]))"
+```
+
+**Step 11a: One PDF through the ingest service**
+```
+python -c "from app.ingest.ingest_service import extract_pages; from app.ingest.chunker import chunk_pages; pages = extract_pages(open('sample_contracts/02_northstar_bank.pdf', 'rb').read()); print(len(pages), 'pages'); clauses = chunk_pages(pages); print(len(clauses), 'clauses'); print(next(c for c in clauses if c['clause_no'] == '9.3'))"
+set BIFROST_URL=http://localhost:11434/v1
+python -c "from app.ingest.ingest_service import ingest_pdf; print(ingest_pdf('02_northstar_bank.pdf', open('sample_contracts/02_northstar_bank.pdf', 'rb').read()))"
+```
+
+**Step 14a: Run the retriever and the answerer**
+```
+set DOC=doc-xxxxxxxxxx
+set BIFROST_URL=http://localhost:11434/v1
+python -c "from app.rag.retriever import _contract_terms; print(_contract_terms(['breach', 'pay']))"
+python -c "from app.rag.retriever import for_question; hits = for_question('%DOC%', 'How quickly must a data breach be reported?'); print(len(hits), 'clauses found'); [print(' p.' + str(h['page']), h['heading']) for h in hits]"
+python -c "from app.rag.answerer import answer; r = answer('%DOC%', 'How quickly must a data breach be reported?'); print(r['answer']); print('found:', r['found'])"
+python -c "from app.rag.answerer import answer; r = answer('%DOC%', 'What is the cafeteria menu?'); print(r['answer']); print('found:', r['found'])"
+```
+
+**Step 15a: Run the summariser**
+```
+python -c "import time; from app.rag.summariser import summarise; t = time.time(); s = summarise('%DOC%'); print(s['overview']); [print('-', x['name'] + ':', x['summary'], x['sources'][:1]) for x in s['sections']]; print(len(s['sections']), 'sections in', round(time.time() - t), 'seconds')"
+python -c "import time; from app.rag.summariser import summarise; t = time.time(); summarise('%DOC%'); print('second time:', round(time.time() - t, 2), 'seconds (saved)')"
+```
+
+**Step 17: Start the app**
+```
+set BIFROST_URL=http://localhost:11434/v1
+uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+**Step 19: The same with curl (optional)**
+```
+curl http://127.0.0.1:8000/api/health
+curl -F "file=@sample_contracts\02_northstar_bank.pdf" http://127.0.0.1:8000/api/documents
+curl http://127.0.0.1:8000/api/ask -H "Content-Type: application/json" -d "{\"doc_id\":\"doc-PASTE-HERE\",\"question\":\"How quickly must a data breach be reported?\"}"
+```
+
+**Step 20: Through Bifrost and Langfuse**
+```
+cd ..\infra\langfuse
+docker compose start
+docker start paynest-bifrost
+cd ..\..\copilot
+paynestenv\Scripts\activate
+uvicorn app.main:app --host 127.0.0.1 --port 8000 --env-file .env.local
+```
+
+**Step 23: The new tests**
+```
+python -m pytest -v
+```
+
+**Step 24: Break it on purpose**
+```
+python -m pytest -q
+```
+
+**Step 26: Wrap up**
+```
+cd ..\infra\langfuse
+docker compose stop
+docker stop paynest-bifrost
+```
+
+### More commands to try
+
+**Upload a contract (a shorter way to write it):**
+```
+python -c "from pathlib import Path; from app.ingest.ingest_service import ingest_pdf; p = Path('sample_contracts/02_northstar_bank.pdf'); print(ingest_pdf(p.name, p.read_bytes()))"
+```
+
+**Save the `doc_id` it prints** (use your own; it is different every time):
+```
+set DOC=doc-xxxxxxxxxx
+```
+
+**Ask more questions:**
+```
+python -c "from app.rag.answerer import answer; r = answer('%DOC%', 'What is the cafeteria menu?'); print(r['answer']); print('found:', r['found'])"
+python -c "from app.rag.answerer import answer; r = answer('%DOC%', 'What is the termination notice period?'); print(r['answer']); print('found:', r['found'])"
+```
+
+**Run the app through Bifrost and Langfuse.** First make sure `copilot\.env.local` has these three lines (added once in step 1):
+```
+SETTINGS_PROFILE=gateway
+BIFROST_URL=http://127.0.0.1:8080/v1
+LANGFUSE_HOST=http://127.0.0.1:3000
+```
+Then, in a new cmd window:
+```
+uvicorn app.main:app --host 127.0.0.1 --port 8000 --env-file .env.local
+```

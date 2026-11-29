@@ -196,3 +196,100 @@ The first call is slow (the model is loading). Now open Langfuse and see `llm.ch
 | Nothing in Langfuse | Step 1 was skipped, or the keys do not match this Langfuse |
 
 **Next:** `5_pytest_and_decorators.md`, how the tests work and what the `@` lines mean.
+
+---
+
+## All the commands from class
+
+Every command we ran in class, in order. Open **cmd** in the project folder and type them one by one.
+The sections above explain what each one shows.
+
+**Before you start**
+```
+paynestenv\Scripts\activate
+cd copilot
+```
+
+**Step 3: `app/__init__.py`, `app/core/__init__.py` and `tests/__init__.py`**
+```
+python -c "import app.core; print('app.core is a package')"
+```
+
+**Step 4: `requirements.txt`**
+```
+pip install -r requirements.txt
+```
+
+**Step 5: `config/settings.yaml`**
+```
+python -c "from app.core.config import settings; print(settings()['models']['analyst'])"
+```
+
+**Step 6: `config/profiles/gateway.yaml`**
+```
+set SETTINGS_PROFILE=gateway
+python -c "from app.core.config import settings; print(settings()['models']['analyst']['model'])"
+set SETTINGS_PROFILE=
+```
+
+**Step 7: `app/core/config.py`**
+```
+python -c "from app.core.config import env; print(env('BIFROST_URL', 'not set'))"
+```
+
+**Step 9: `app/core/tracing.py`**
+```
+python -c "from app.core import tracing; print('tracing on:', tracing.ENABLED)"
+```
+
+**Step 10: `app/core/gateway.py`**
+```
+set BIFROST_URL=http://localhost:11434/v1
+python -c "from app.core import gateway; print(gateway.chat('analyst', 'Say hello in five words.'))"
+python -c "from app.core import gateway; print(len(gateway.embed(['hello'])[0]), 'numbers')"
+```
+
+**Step 11: Fail loudly (still `gateway.py`)**
+```
+set BIFROST_URL=http://localhost:9999/v1
+python -c "from app.core import gateway; gateway.chat('analyst', 'hi')"
+set BIFROST_URL=
+```
+
+**Step 12: `.env.local.example`**
+```
+echo SETTINGS_PROFILE=gateway>> .env.local
+echo BIFROST_URL=http://127.0.0.1:8080/v1>> .env.local
+echo LANGFUSE_HOST=http://127.0.0.1:3000>> .env.local
+```
+
+**Step 14: Start Bifrost and Langfuse**
+```
+cd ..\infra\langfuse
+docker compose start
+docker start paynest-bifrost
+cd ..\..\copilot
+```
+
+**Step 15: `scripts/smoke_test_roles.py`**
+```
+python scripts\smoke_test_roles.py
+```
+
+**Step 18: `tests/test_gateway.py`**
+```
+python -m pytest -q
+python -m pytest -v
+```
+
+**Step 19: Break it on purpose**
+```
+python -m pytest -q
+```
+
+**Step 22: Wrap up**
+```
+cd ..\infra\langfuse
+docker compose stop
+docker stop paynest-bifrost
+```
