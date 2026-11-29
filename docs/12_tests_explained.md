@@ -68,9 +68,8 @@ You should see `99 passed, 4 skipped`.
 **The live tests** (Ollama, Bifrost and Langfuse running, see doc 3). In a **new** cmd window:
 
 ```
+for /f "usebackq tokens=*" %i in (".env.local") do @set "%i"
 set RUN_LIVE_TESTS=1
-set SETTINGS_PROFILE=gateway
-set BIFROST_URL=http://127.0.0.1:8080/v1
 python -m pytest tests\step5\test_9_live_models.py -v
 ```
 
@@ -86,6 +85,8 @@ You should see `4 passed`. The gateway test needs **Bifrost**: talking straight 
 | `test_8 ... over_120_lines` fails | A file grew too long. Split it by job |
 | `test_8 ... policy_document_matches` fails | A standard changed but the policy document did not. Run `python scripts\build_policy_doc.py` |
 | `test_9` tests fail | The models or Bifrost are not running, or `RUN_LIVE_TESTS` was set in a window with old settings. Open a new window |
+
+---
 
 ---
 
@@ -165,8 +166,7 @@ python -m pytest -q
 ```
 paynestenv\Scripts\activate
 cd copilot
+for /f "usebackq tokens=*" %i in (".env.local") do @set "%i"
 set RUN_LIVE_TESTS=1
-set SETTINGS_PROFILE=gateway
-set BIFROST_URL=http://127.0.0.1:8080/v1
 python -m pytest tests\step5\test_9_live_models.py -v
 ```

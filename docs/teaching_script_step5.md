@@ -124,9 +124,8 @@ Start Ollama, Langfuse and Bifrost (doc 3). In a **new** cmd window:
 ```
 paynestenv\Scripts\activate
 cd copilot
+for /f "usebackq tokens=*" %i in (".env.local") do @set "%i"
 set RUN_LIVE_TESTS=1
-set SETTINGS_PROFILE=gateway
-set BIFROST_URL=http://127.0.0.1:8080/v1
 python -m pytest tests\step5\test_9_live_models.py -v
 ```
 **Expect:** `4 passed`: the analyst answers, the embed model answers, Bifrost refuses a model not on its list, and "breach" finds CareWell's "immediately" clause.
