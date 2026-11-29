@@ -199,6 +199,8 @@ The first call is slow (the model is loading). Now open Langfuse and see `llm.ch
 
 ---
 
+---
+
 ## All the commands from class
 
 Every command we ran in class, in order. Open **cmd** in the project folder and type them one by one.
@@ -242,33 +244,34 @@ python -c "from app.core.config import env; print(env('BIFROST_URL', 'not set'))
 python -c "from app.core import tracing; print('tracing on:', tracing.ENABLED)"
 ```
 
-**Step 10: `app/core/gateway.py`**
-```
-set BIFROST_URL=http://localhost:11434/v1
-python -c "from app.core import gateway; print(gateway.chat('analyst', 'Say hello in five words.'))"
-python -c "from app.core import gateway; print(len(gateway.embed(['hello'])[0]), 'numbers')"
-```
-
-**Step 11: Fail loudly (still `gateway.py`)**
-```
-set BIFROST_URL=http://localhost:9999/v1
-python -c "from app.core import gateway; gateway.chat('analyst', 'hi')"
-set BIFROST_URL=
-```
-
-**Step 12: `.env.local.example`**
+**Step 10: `.env.local.example`**
 ```
 echo SETTINGS_PROFILE=gateway>> .env.local
 echo BIFROST_URL=http://127.0.0.1:8080/v1>> .env.local
 echo LANGFUSE_HOST=http://127.0.0.1:3000>> .env.local
 ```
 
-**Step 14: Start Bifrost and Langfuse**
+**Step 12: Bifrost and Langfuse are on**
 ```
 cd ..\infra\langfuse
 docker compose start
 docker start paynest-bifrost
 cd ..\..\copilot
+```
+
+**Step 13: `app/core/gateway.py`**
+```
+for /f "usebackq tokens=*" %i in (".env.local") do @set "%i"
+python -c "from app.core import tracing; print('tracing on:', tracing.ENABLED)"
+python -c "from app.core import gateway; print(gateway.chat('analyst', 'Say hello in five words.'))"
+python -c "from app.core import gateway; print(len(gateway.embed(['hello'])[0]), 'numbers')"
+```
+
+**Step 14: Fail loudly (still `gateway.py`)**
+```
+set BIFROST_URL=http://localhost:9999/v1
+python -c "from app.core import gateway; gateway.chat('analyst', 'hi')"
+for /f "usebackq tokens=*" %i in (".env.local") do @set "%i"
 ```
 
 **Step 15: `scripts/smoke_test_roles.py`**
