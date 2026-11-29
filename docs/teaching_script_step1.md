@@ -4,13 +4,13 @@ For the teacher. Every command and expected output below comes from a real run o
 
 **Before class:**
 - Ollama is on: `curl http://localhost:11434` says `Ollama is running`.
-- Docker is open, but don't start the containers yet. You start them in step 14.
+- Bifrost and Langfuse are on (doc 3): http://localhost:8080 and http://localhost:3000 both open.
+  Every model call in this class goes **through Bifrost** and is **recorded in Langfuse**.
 - Open **one** cmd window in your project folder and run:
   ```
   paynestenv\Scripts\activate
   cd copilot
   ```
-  Stay in `copilot` until step 14.
 
 **Already taught, no need to repeat:**
 - `docs/1` to `docs/3a`
@@ -112,7 +112,7 @@ set SETTINGS_PROFILE=
 ### Step 8: `app/core/errors.py`
 **Open:** `app/core/errors.py`
 
-**Say:** "One named error, `GatewayError`: a model call failed. A named error tells you **what** broke. We'll see it in step 11."
+**Say:** "One named error, `GatewayError`: a model call failed. A named error tells you **what** broke. We'll see it in step 14."
 
 **Run:** nothing.
 
@@ -131,7 +131,43 @@ python -c "from app.core import tracing; print('tracing on:', tracing.ENABLED)"
 ```
 **Expect:** `tracing on: False`, because we haven't given it keys yet.
 
-### Step 10: `app/core/gateway.py`
+### Step 10: `.env.local.example`
+**Open:** `.env.local.example`
+
+**Say:** "This is a sample of `.env.local`. The secrets script already wrote our keys. Now we add three lines to switch the app to Bifrost and Langfuse."
+
+**Run, once only:**
+```
+echo SETTINGS_PROFILE=gateway>> .env.local
+echo BIFROST_URL=http://127.0.0.1:8080/v1>> .env.local
+echo LANGFUSE_HOST=http://127.0.0.1:3000>> .env.local
+```
+**Say:** "No space before `>>`. Running this twice would add the lines twice."
+
+### Step 11: `.gitignore` (in the project folder)
+**Open:** `..\.gitignore`
+
+**Say:** "The lines `.env` and `.env.local` are why our secrets never go to GitHub."
+
+**Run:** nothing.
+
+### Step 12: Bifrost and Langfuse are on
+**Open:** http://localhost:8080 (Bifrost) and http://localhost:3000 (Langfuse). Both should load.
+
+If they don't, start them:
+```
+cd ..\infra\langfuse
+docker compose start
+docker start paynest-bifrost
+cd ..\..\copilot
+```
+Wait about 1 minute.
+
+---
+
+## Part B: Through Bifrost and Langfuse
+
+### Step 13: `app/core/gateway.py`
 **Open:** `app/core/gateway.py`
 
 **Say:**
@@ -140,16 +176,19 @@ python -c "from app.core import tracing; print('tracing on:', tracing.ENABLED)"
 - "`embed()`: text in, numbers out."
 - "`@traced` on top records each call."
 
-**Run, talking straight to Ollama with no Docker:**
+**Run.** The first line loads `.env.local` into this window: the gateway profile, the Bifrost address and the Langfuse keys.
 ```
-set BIFROST_URL=http://localhost:11434/v1
+for /f "usebackq tokens=*" %i in (".env.local") do @set "%i"
+python -c "from app.core import tracing; print('tracing on:', tracing.ENABLED)"
 python -c "from app.core import gateway; print(gateway.chat('analyst', 'Say hello in five words.'))"
 python -c "from app.core import gateway; print(len(gateway.embed(['hello'])[0]), 'numbers')"
 ```
-**Expect:** a short hello (e.g. `Hello, nice to meet.`), then `768 numbers`. The first call takes about 30 seconds while the model loads.
+**Expect:** `tracing on: True`, then a short hello (e.g. `Hello, nice to meet.`), then `768 numbers`. The first call takes about 30 seconds while the model loads.
 
-### Step 11: Fail loudly (still `gateway.py`)
-**Say:** "What if the server is down? There's no backup model. It must shout."
+**Say:** "Step 9's check now says True: we gave it the keys. Each call went through Bifrost to the model and was recorded in Langfuse. We'll look at both in step 16."
+
+### Step 14: Fail loudly (still `gateway.py`)
+**Say:** "What if the gateway is down? There's no backup model. It must shout."
 
 **Run:**
 ```
@@ -162,44 +201,10 @@ app.core.errors.GatewayError: Model role 'analyst' failed: Connection error.
 ```
 **Say:** "Always read the last line of an error first. There's our named error from step 8."
 
-**Then clean up. Don't skip this:**
+**Then point back to Bifrost. Don't skip this:**
 ```
-set BIFROST_URL=
+for /f "usebackq tokens=*" %i in (".env.local") do @set "%i"
 ```
-
----
-
-## Part B: Through Bifrost and Langfuse
-
-### Step 12: `.env.local.example`
-**Open:** `.env.local.example`
-
-**Say:** "This is a sample of `.env.local`. The secrets script already wrote our keys. Now we add three lines to switch the app to Bifrost."
-
-**Run, once only:**
-```
-echo SETTINGS_PROFILE=gateway>> .env.local
-echo BIFROST_URL=http://127.0.0.1:8080/v1>> .env.local
-echo LANGFUSE_HOST=http://127.0.0.1:3000>> .env.local
-```
-**Say:** "No space before `>>`. Running this twice would add the lines twice."
-
-### Step 13: `.gitignore` (in the project folder)
-**Open:** `..\.gitignore`
-
-**Say:** "The lines `.env` and `.env.local` are why our secrets never go to GitHub."
-
-**Run:** nothing.
-
-### Step 14: Start Bifrost and Langfuse
-**Run:**
-```
-cd ..\infra\langfuse
-docker compose start
-docker start paynest-bifrost
-cd ..\..\copilot
-```
-Wait about 1 minute. **Expect:** http://localhost:3000 opens.
 
 ### Step 15: `scripts/smoke_test_roles.py`
 **Open:** `scripts/smoke_test_roles.py`
@@ -217,12 +222,12 @@ python scripts\smoke_test_roles.py
 ✓ analyst   ...s  PayNest copilot online.
 ✓ embed     ...s  768-dim vector
 ```
-**If you see a cross:** open a **new cmd window**, because the old `set` lines may still be active. Run `paynestenv\Scripts\activate`, `cd copilot`, then try again.
+**If you see a cross:** check Bifrost and Langfuse are on (step 12), and that you ran the clean-up line at the end of step 14.
 
 ### Step 16: The two dashboards
 **Open:**
 - http://localhost:8080 → **Logs**: both requests, with model, time and status.
-- http://localhost:3000 → **Tracing**: `llm.chat` and `llm.embed`.
+- http://localhost:3000 → **Tracing**: `llm.chat` and `llm.embed`, from step 13 and from the smoke test.
 
 **Say:** "That's `@traced` from `gateway.py`, working."
 
@@ -282,7 +287,7 @@ AssertionError: assert '  PayNest copilot online.  ' == 'PayNest copilot online.
 |---|---|
 | `make install` | `pip install -r requirements.txt` (step 4) |
 | `make setup` / `pull_models.sh` | `ollama pull ...` (doc 2) |
-| `make gateway` | `docker compose start` + `docker start paynest-bifrost` (step 14) |
+| `make gateway` | `docker compose start` + `docker start paynest-bifrost` (step 12) |
 | `make smoke` / `run.sh` | `python scripts\smoke_test_roles.py` (step 15) |
 | `make test` | `python -m pytest -q` (step 18) |
 

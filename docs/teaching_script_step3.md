@@ -4,6 +4,8 @@ For the teacher. Every command and expected output below comes from a real run o
 
 **Before class:**
 - Ollama is on: `curl http://localhost:11434` says `Ollama is running`.
+- Bifrost and Langfuse are on: http://localhost:8080 and http://localhost:3000 both open.
+  Every model call in this class goes **through Bifrost** and is **recorded in Langfuse**.
 - Close heavy programs: a full review loads the model for 2 to 3 minutes.
 - Open **one** cmd window in your project folder and run:
   ```
@@ -175,10 +177,9 @@ python -c "from app.policy.scoring import compute; L={'P1':'Conflicting','P2':'C
 ## Part E: The portal
 
 ### Step 16: Start the app
-**Run:**
+**Run** (through Bifrost and Langfuse; `--env-file` loads `.env.local`):
 ```
-set BIFROST_URL=http://localhost:11434/v1
-uvicorn app.main:app --host 127.0.0.1 --port 8000
+uvicorn app.main:app --host 127.0.0.1 --port 8000 --env-file .env.local
 ```
 **Expect:** `Uvicorn running on http://127.0.0.1:8000`
 
@@ -196,16 +197,12 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 **Show also:** `http://127.0.0.1:8000/api/docs` now lists the 3 `/api/policy/...` addresses.
 
-### Step 18: Through Bifrost and Langfuse (optional)
-Stop the app with Ctrl+C, then:
-```
-cd ..\infra\langfuse
-docker compose start
-docker start paynest-bifrost
-cd ..\..\copilot
-uvicorn app.main:app --host 127.0.0.1 --port 8000 --env-file .env.local
-```
-Run a review again, then open **Langfuse** (http://localhost:3000): `policy_check.start`, ten `classify.rule` records, and `llm.chat` inside each.
+### Step 18: The review is on record
+**Open:**
+- **Langfuse** (http://localhost:3000): `policy_check.start`, ten `classify.rule` records with an `llm.chat` inside each, and `policy_check.resume` after the lawyer's decisions.
+- **Bifrost** (http://localhost:8080): Logs. The ten classify calls, plus the embed calls.
+
+**Say:** "Every rule the AI judged, and every decision the lawyer made, is on record."
 
 ---
 

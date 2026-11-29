@@ -115,15 +115,16 @@ copilot/
 
 ## 5. Run it (cmd)
 
-Ollama must be on. From the `copilot` folder:
+Ollama, Bifrost and Langfuse must be on. From the `copilot` folder:
 
 ```
 paynestenv\Scripts\activate
 cd copilot
 pip install -r requirements.txt
-set BIFROST_URL=http://localhost:11434/v1
-uvicorn app.main:app --host 127.0.0.1 --port 8000
+uvicorn app.main:app --host 127.0.0.1 --port 8000 --env-file .env.local
 ```
+
+`--env-file .env.local` sends every model call through Bifrost and records it in Langfuse.
 
 Open **http://127.0.0.1:8000**:
 
@@ -154,6 +155,8 @@ You should see `64 passed`. Some of them check that the 5 sample contracts still
 | Scores in the tests changed | Someone changed a weight, a gap factor or a band. That is what those tests are for |
 
 **Next:** `notebooks/03_review_agent.ipynb` shows the same steps one cell at a time.
+
+---
 
 ---
 
@@ -198,16 +201,6 @@ python -c "from app.policy.scoring import compute; L={'P1':'Conflicting','P2':'C
 
 **Step 16: Start the app**
 ```
-set BIFROST_URL=http://localhost:11434/v1
-uvicorn app.main:app --host 127.0.0.1 --port 8000
-```
-
-**Step 18: Through Bifrost and Langfuse (optional)**
-```
-cd ..\infra\langfuse
-docker compose start
-docker start paynest-bifrost
-cd ..\..\copilot
 uvicorn app.main:app --host 127.0.0.1 --port 8000 --env-file .env.local
 ```
 
