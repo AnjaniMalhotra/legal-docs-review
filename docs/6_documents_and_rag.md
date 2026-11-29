@@ -106,22 +106,17 @@ cd copilot
 pip install -r requirements.txt
 ```
 
-**Start the app, straight to Ollama (no Docker needed):**
-
-```
-set BIFROST_URL=http://localhost:11434/v1
-uvicorn app.main:app --host 127.0.0.1 --port 8000
-```
-
-Leave this window open. It shows every request.
-
-**Or start it through Bifrost and Langfuse** (start them first, see doc 3). In a **new** cmd window:
+**Start the app, through Bifrost and Langfuse** (both must be on, see doc 3):
 
 ```
 uvicorn app.main:app --host 127.0.0.1 --port 8000 --env-file .env.local
 ```
 
-`--env-file .env.local` loads the 3 gateway lines and the Langfuse keys from step 1.
+`--env-file .env.local` loads the 3 gateway lines and the Langfuse keys from step 1, so every model call goes through Bifrost and is recorded in Langfuse.
+Leave this window open. It shows every request.
+
+> To run Python commands yourself in another cmd window, load the same settings first:
+> `for /f "usebackq tokens=*" %i in (".env.local") do @set "%i"`
 
 ### Try it in the browser
 
@@ -172,7 +167,7 @@ Uploaded contracts, their clauses and summaries are saved in **`copilot/data/`**
 |---|---|
 | `No module named 'fastapi'` (or `chromadb`) | `pip install -r requirements.txt` |
 | `Address already in use` / port 8000 busy | An old app is still running. Close its window, or use `--port 8001` |
-| `503` from ask or summary | The model is not reachable: Ollama is off, or Bifrost is off when using `--env-file` |
+| `503` from ask or summary | The model is not reachable: Bifrost or Ollama is off. Check http://localhost:8080 and `curl http://localhost:11434` |
 | `422` on upload | A scanned PDF with no text. Use one from `sample_contracts` |
 | `404 Unknown document` | Wrong `doc_id`, or it was uploaded to a different setup. Upload again |
 | Old settings still used | A `set` from earlier is still active. Open a new cmd window |
@@ -180,6 +175,8 @@ Uploaded contracts, their clauses and summaries are saved in **`copilot/data/`**
 **Next:** the teaching notebook `notebooks/02_rag.ipynb` shows the same steps one cell at a time.
 
 **Also read:** `6a_why_rag_by_hand.md`, why we wrote RAG ourselves instead of using LangChain.
+
+---
 
 ---
 
@@ -212,14 +209,13 @@ python -c "from app.core.config import format_clauses; print(format_clauses([{'p
 **Step 11a: One PDF through the ingest service**
 ```
 python -c "from app.ingest.ingest_service import extract_pages; from app.ingest.chunker import chunk_pages; pages = extract_pages(open('sample_contracts/02_northstar_bank.pdf', 'rb').read()); print(len(pages), 'pages'); clauses = chunk_pages(pages); print(len(clauses), 'clauses'); print(next(c for c in clauses if c['clause_no'] == '9.3'))"
-set BIFROST_URL=http://localhost:11434/v1
+for /f "usebackq tokens=*" %i in (".env.local") do @set "%i"
 python -c "from app.ingest.ingest_service import ingest_pdf; print(ingest_pdf('02_northstar_bank.pdf', open('sample_contracts/02_northstar_bank.pdf', 'rb').read()))"
 ```
 
 **Step 14a: Run the retriever and the answerer**
 ```
 set DOC=doc-xxxxxxxxxx
-set BIFROST_URL=http://localhost:11434/v1
 python -c "from app.rag.retriever import _contract_terms; print(_contract_terms(['breach', 'pay']))"
 python -c "from app.rag.retriever import for_question; hits = for_question('%DOC%', 'How quickly must a data breach be reported?'); print(len(hits), 'clauses found'); [print(' p.' + str(h['page']), h['heading']) for h in hits]"
 python -c "from app.rag.answerer import answer; r = answer('%DOC%', 'How quickly must a data breach be reported?'); print(r['answer']); print('found:', r['found'])"
@@ -234,8 +230,7 @@ python -c "import time; from app.rag.summariser import summarise; t = time.time(
 
 **Step 17: Start the app**
 ```
-set BIFROST_URL=http://localhost:11434/v1
-uvicorn app.main:app --host 127.0.0.1 --port 8000
+uvicorn app.main:app --host 127.0.0.1 --port 8000 --env-file .env.local
 ```
 
 **Step 19: The same with curl (optional)**
@@ -243,16 +238,6 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000
 curl http://127.0.0.1:8000/api/health
 curl -F "file=@sample_contracts\02_northstar_bank.pdf" http://127.0.0.1:8000/api/documents
 curl http://127.0.0.1:8000/api/ask -H "Content-Type: application/json" -d "{\"doc_id\":\"doc-PASTE-HERE\",\"question\":\"How quickly must a data breach be reported?\"}"
-```
-
-**Step 20: Through Bifrost and Langfuse**
-```
-cd ..\infra\langfuse
-docker compose start
-docker start paynest-bifrost
-cd ..\..\copilot
-paynestenv\Scripts\activate
-uvicorn app.main:app --host 127.0.0.1 --port 8000 --env-file .env.local
 ```
 
 **Step 23: The new tests**
