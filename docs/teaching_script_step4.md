@@ -4,6 +4,8 @@ For the teacher. Every command and expected output below comes from a real run o
 
 **Before class:**
 - Ollama is on, with all three models downloaded: `ollama list` shows `qwen2.5:7b-instruct`, `nomic-embed-text` and `llama3.1:8b`.
+- Bifrost and Langfuse are on: http://localhost:8080 and http://localhost:3000 both open.
+  Every model call in this class goes **through Bifrost** and is **recorded in Langfuse**.
 - Close heavy programs: the evals load two big models, one after the other.
 - Open **one** cmd window in your project folder and run:
   ```
@@ -115,7 +117,7 @@ python -c "from app.core.config import settings; print(settings()['models']['jud
 ### Step 9: One contract, without Ragas
 **Run:**
 ```
-set BIFROST_URL=http://localhost:11434/v1
+for /f "usebackq tokens=*" %i in (".env.local") do @set "%i"
 python -m evals.run_evals --contract northstar --skip-ragas
 ```
 **Expect** (about 3 minutes):
@@ -154,7 +156,7 @@ northstar     43 Medium   (expected 43 Medium)  rules 9/10  seconds {'review': 1
 
 **Say:** "Everything from the last run is saved here: every rule's expected and actual status, every chat answer with its page, the Ragas scores, the mistakes table (`confusion`) and the release blocker."
 
-> On Mac, `scripts/run.sh` also loads the Langfuse keys, so each answer's Ragas scores appear on its Langfuse record. `run_evals` does not read `.env.local` by itself, so in cmd the scores are only in this file.
+**Open also:** **Langfuse** (http://localhost:3000). Each chat answer's record now carries its Ragas **scores** (because step 9 loaded the Langfuse keys). **Bifrost** (http://localhost:8080) Logs show the judge model's calls too.
 
 ---
 

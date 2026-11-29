@@ -90,8 +90,10 @@ Ollama must be on, with all three models downloaded (`2_ollama_basics.md`, step 
 paynestenv\Scripts\activate
 cd copilot
 pip install -r requirements.txt
-set BIFROST_URL=http://localhost:11434/v1
+for /f "usebackq tokens=*" %i in (".env.local") do @set "%i"
 ```
+
+The last line loads `.env.local`, so the analyst and the judge both go through **Bifrost**, and every answer and Ragas score is recorded in **Langfuse**. Bifrost and Langfuse must be on.
 
 **One contract, without Ragas (about 3 minutes):**
 
@@ -126,6 +128,8 @@ The full result is saved in `copilot/data/evals/latest.json`.
 | `compliant_on_risky` is not 0 | **Stop.** A risky clause was marked OK. Do not release until it is fixed |
 
 **Next:** `notebooks/04_evals.ipynb` shows the same steps one cell at a time.
+
+---
 
 ---
 
@@ -164,7 +168,7 @@ python -c "from app.core.config import settings; print(settings()['models']['jud
 
 **Step 9: One contract, without Ragas**
 ```
-set BIFROST_URL=http://localhost:11434/v1
+for /f "usebackq tokens=*" %i in (".env.local") do @set "%i"
 python -m evals.run_evals --contract northstar --skip-ragas
 ```
 
